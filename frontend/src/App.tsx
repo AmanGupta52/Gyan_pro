@@ -4,6 +4,7 @@ import { Toaster } from 'sonner';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { FeatureRoute } from '@/components/layout/FeatureRoute';
 import { AuthPage } from '@/pages/AuthPage';
 import { VerifyEmailPage } from '@/pages/VerifyEmailPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
@@ -21,7 +22,6 @@ import { MatchHistoryPage } from '@/pages/MatchHistoryPage';
 import { VerifyCertificatePage } from '@/pages/VerifyCertificatePage';
 import { CertificatesPage } from '@/pages/CertificatesPage';
 import { SupportPage } from '@/pages/SupportPage';
-import { InstructionsPage } from '@/pages/InstructionsPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
@@ -72,7 +72,10 @@ export function App() {
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/competitions" element={<CompetitionsPage />} />
                 <Route path="/competitions/:id" element={<CompetitionDetailPage />} />
-                <Route path="/teams" element={<TeamsPage />} />
+                {/* Teams are behind FEATURE_TEAMS; visiting while off redirects to the dashboard */}
+                <Route element={<FeatureRoute feature="teams" />}>
+                  <Route path="/teams" element={<TeamsPage />} />
+                </Route>
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
 
@@ -89,11 +92,13 @@ export function App() {
                 {/* Verifiable Certificates (Phase 6) */}
                 <Route path="/certificates" element={<CertificatesPage />} />
 
-                {/* Donations & Indian UPI Support (Phase 7) */}
-                <Route path="/support" element={<SupportPage />} />
-                <Route path="/donate" element={<Navigate to="/support" replace />} />
+                {/* Donations are behind FEATURE_DONATIONS; visiting while off redirects to the dashboard */}
+                <Route element={<FeatureRoute feature="donations" />}>
+                  <Route path="/support" element={<SupportPage />} />
+                </Route>
 
-                <Route path="/instructions" element={<InstructionsPage />} />
+                {/* The old instructions page is now the Help drawer */}
+                <Route path="/instructions" element={<Navigate to="/dashboard?help=1" replace />} />
 
                 {/* Solo play: quizzes + practice (every role) */}
                 <Route path="/quizzes" element={<QuizzesPage />} />

@@ -1,40 +1,47 @@
 import { NavLink } from 'react-router-dom';
-import { ClipboardList, Home, Swords, Trophy, User, Users } from 'lucide-react';
+import { ClipboardList, Home, Swords, Trophy, User, Users, type LucideIcon } from 'lucide-react';
+import { useFeatures } from '@/hooks/useFeatures';
 import { cn } from '@/lib/utils';
 
-const items = [
-  { to: '/dashboard', label: 'Home', Icon: Home },
-  { to: '/competitions', label: 'Compete', Icon: Swords },
-  { to: '/quizzes', label: 'Quizzes', Icon: ClipboardList },
-  { to: '/teams', label: 'Teams', Icon: Users },
-  { to: '/leaderboard', label: 'Ranks', Icon: Trophy },
-  { to: '/profile', label: 'Profile', Icon: User },
-];
+interface BottomItem {
+  to: string;
+  label: string;
+  Icon: LucideIcon;
+}
 
-/** Floating glass bottom navigation — phones/tablets only (hidden from `md` up). */
+const home: BottomItem = { to: '/dashboard', label: 'Home', Icon: Home };
+const compete: BottomItem = { to: '/competitions', label: 'Compete', Icon: Swords };
+const quizzes: BottomItem = { to: '/quizzes', label: 'Quizzes', Icon: ClipboardList };
+const teams: BottomItem = { to: '/teams', label: 'Teams', Icon: Users };
+const ranks: BottomItem = { to: '/leaderboard', label: 'Ranks', Icon: Trophy };
+const profile: BottomItem = { to: '/profile', label: 'Profile', Icon: User };
+
+/** Docked bottom navigation, phones and tablets only (hidden from `md` up). */
 export function BottomNav() {
+  const { features } = useFeatures();
+  const items = [home, compete, quizzes, ...(features.teams ? [teams] : []), ranks, profile];
+
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden pointer-events-none"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className="glass-nav pointer-events-auto flex w-full max-w-md items-center justify-between rounded-full p-1.5">
+      <ul className="mx-auto flex max-w-md items-stretch justify-between px-1">
         {items.map(({ to, label, Icon }) => (
           <li key={to} className="min-w-0 flex-1">
             <NavLink
               to={to}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-bold transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-electric-500/60',
-                  isActive
-                    ? 'bg-gradient-to-b from-electric-400 to-electric-600 text-white shadow-lg'
-                    : 'text-slate-600 dark:text-slate-300'
+                  'relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-medium outline-none transition-colors focus-visible:bg-surface-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary',
+                  isActive ? 'text-primary' : 'text-ink-muted hover:text-ink'
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon className={cn('h-5 w-5 transition-transform', isActive && 'scale-110')} aria-hidden />
+                  {isActive && <span className="absolute inset-x-5 top-0 h-0.5 rounded-b-full bg-primary" aria-hidden />}
+                  <Icon className="h-5 w-5" strokeWidth={isActive ? 2.4 : 2} aria-hidden />
                   <span>{label}</span>
                 </>
               )}

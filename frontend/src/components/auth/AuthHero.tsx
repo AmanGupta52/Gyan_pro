@@ -25,7 +25,7 @@ export function AuthHero() {
         </div>
 
         <div>
-          <h1 className="text-4xl lg:text-5xl font-extrabold tracking-tight font-display">
+          <h1 className="text-4xl lg:text-4xl font-extrabold tracking-tight font-display">
             GYAN<span className="text-blue-400">-26</span>
           </h1>
           <p className="mt-2 text-xl font-medium text-sky-100 tracking-wide">

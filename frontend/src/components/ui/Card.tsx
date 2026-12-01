@@ -10,7 +10,8 @@ import { cn } from '@/lib/utils';
 const variantStyles = {
   default: 'glass',
   outlined: 'glass',
-  elevated: 'glass hover:-translate-y-0.5 hover:shadow-lifted transition-all duration-200',
+  // No lift or 3D effect: elevation is a slightly stronger shadow only
+  elevated: 'glass transition-shadow duration-200 hover:shadow-popover',
 } as const;
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
@@ -30,9 +31,9 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-card p-6',
+        'rounded-card p-5 sm:p-6',
         variantStyles[variant],
-        hoverElevation && 'hover:shadow-lifted transition-shadow duration-200',
+        hoverElevation && 'hover:shadow-popover transition-shadow duration-200',
         className,
       )}
       {...props}
@@ -54,7 +55,7 @@ export function CardHeader({ className, children, ...props }: HTMLAttributes<HTM
 
 export function CardTitle({ className, children, ...props }: HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h3 className={cn('text-lg font-semibold text-slate-700 dark:text-slate-200', className)} {...props}>
+    <h3 className={cn('text-lg font-semibold text-ink', className)} {...props}>
       {children}
     </h3>
   );
@@ -63,6 +64,14 @@ export function CardTitle({ className, children, ...props }: HTMLAttributes<HTML
 export function CardContent({ className, children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div className={cn(className)} {...props}>
+      {children}
+    </div>
+  );
+}
+
+export function CardFooter({ className, children, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div className={cn('mt-5 flex items-center justify-end gap-2 border-t border-line pt-4', className)} {...props}>
       {children}
     </div>
   );

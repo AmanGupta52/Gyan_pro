@@ -2,12 +2,70 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ════════════════════════════════════════════════════════════
+ * GYAN-26 design tokens (single source of truth)
+ *
+ * Components use the semantic names mapped in tailwind.config.ts
+ * (bg-page, bg-surface, text-ink, bg-primary, ...). Colour values live
+ * ONLY in this block. Values are RGB triplets so Tailwind alpha works.
+ *
+ * Contrast notes (checked against WCAG AA):
+ *  - Accent #D97706 is only 3.19:1 on white, so it is for fills, icons and
+ *    borders. Accent TEXT uses --c-accent-text (#B45309, 5.02:1).
+ *  - Danger #DC2626 is 3.95:1 on its soft background, so danger TEXT uses
+ *    --c-danger-text (#B91C1C, 5.30:1 on the soft background).
+ *  - White on the dark-mode primary (#818CF8) is 2.98:1, so buttons use
+ *    --c-primary-on (dark ink) in dark mode (6.35:1).
+ *  - Cards keep the specified thin border (decorative). Form controls use
+ *    --c-line-strong so their edge meets 3:1.
+ * ════════════════════════════════════════════════════════════ */
+
 @layer base {
   :root {
-    /* ── Color tokens (RGB triplets for Tailwind alpha) ── */
+    /* Surfaces */
+    --c-page: 248 250 252; /* #F8FAFC */
+    --c-surface: 255 255 255; /* #FFFFFF */
+    --c-surface-muted: 241 245 249; /* #F1F5F9 */
+    --c-line: 226 232 240; /* #E2E8F0 */
+    --c-line-strong: 123 139 163; /* #7B8BA3 (3.46:1 on white) */
+
+    /* Text */
+    --c-ink: 15 23 42; /* #0F172A strong */
+    --c-ink-body: 51 65 85; /* #334155 */
+    --c-ink-muted: 71 85 105; /* #475569 */
+
+    /* Primary */
+    --c-primary: 79 70 229; /* #4F46E5 */
+    --c-primary-hover: 67 56 202; /* #4338CA */
+    --c-primary-pressed: 55 48 163; /* #3730A3 */
+    --c-primary-soft: 238 242 255; /* #EEF2FF */
+    --c-primary-on: 255 255 255;
+
+    /* Accent: ranks, certificates, highlights */
+    --c-accent: 217 119 6; /* #D97706 */
+    --c-accent-soft: 254 243 199; /* #FEF3C7 */
+    --c-accent-text: 180 83 9; /* #B45309 */
+
+    /* Status */
+    --c-success: 4 120 87; /* #047857 */
+    --c-success-soft: 209 250 229; /* #D1FAE5 */
+    --c-warning: 180 83 9; /* #B45309 */
+    --c-warning-soft: 254 243 199; /* #FEF3C7 */
+    --c-danger: 220 38 38; /* #DC2626 fill */
+    --c-danger-text: 185 28 28; /* #B91C1C */
+    --c-danger-soft: 254 226 226; /* #FEE2E2 */
+    --c-danger-on: 255 255 255;
+    --c-info: 3 105 161; /* #0369A1 */
+    --c-info-soft: 224 242 254; /* #E0F2FE */
+
+    /* Hero / CTA panel (solid, white text, 7.9:1) */
+    --c-hero: 67 56 202; /* #4338CA */
+    --c-scrim: 15 23 42; /* modal backdrop */
+
+    /* Legacy palette hooks (kept so unmigrated pages still render) */
     --color-navy-900: 11 27 63;
     --color-navy-700: 20 48 107;
-    --color-brand-blue: 37 99 235;
+    --color-brand-blue: 79 70 229;
     --color-blue-500: 59 130 246;
     --color-sky-100: 224 237 255;
     --color-emerald-500: 16 185 129;
@@ -16,65 +74,134 @@
     --color-slate-50: 248 250 252;
     --color-slate-200: 226 232 240;
     --color-slate-700: 51 65 85;
-    --color-brand-gold: 217 119 6;
+    --color-brand-gold: 180 83 9;
 
-    /* ── Radius tokens ── */
-    --radius-input: 12px;
-    --radius-card: 20px;
-    --radius-hero: 28px;
+    /* Radius: 8 inputs/small controls, 12 cards, 16 dialogs/hero */
+    --radius-input: 8px;
+    --radius-card: 12px;
+    --radius-hero: 16px;
 
-    /* ── Shadow tokens ── */
-    --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.06),
-      0 8px 24px rgba(15, 23, 42, 0.08);
-    --shadow-lifted: 0 4px 6px rgba(15, 23, 42, 0.07),
-      0 12px 28px rgba(15, 23, 42, 0.12);
+    /* Two shadow levels only */
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.06);
+    --shadow-popover: 0 4px 6px rgba(15, 23, 42, 0.05), 0 10px 24px rgba(15, 23, 42, 0.12);
 
-    /* ── Layout tokens ── */
     --max-content: 1200px;
 
-    /* ── Misc ── */
     color-scheme: light;
   }
 
   .dark {
+    --c-page: 11 16 32; /* #0B1020 */
+    --c-surface: 17 24 39; /* #111827 */
+    --c-surface-muted: 26 34 54; /* #1A2236 */
+    --c-line: 38 49 72; /* #263148 */
+    --c-line-strong: 107 122 147; /* #6B7A93 (4.08:1 on surface) */
+
+    --c-ink: 248 250 252; /* #F8FAFC */
+    --c-ink-body: 226 232 240; /* #E2E8F0 */
+    --c-ink-muted: 148 163 184; /* #94A3B8 */
+
+    --c-primary: 129 140 248; /* #818CF8 */
+    --c-primary-hover: 165 180 252; /* #A5B4FC */
+    --c-primary-pressed: 199 210 254; /* #C7D2FE */
+    --c-primary-soft: 30 27 75; /* #1E1B4B */
+    --c-primary-on: 11 16 32; /* dark ink on light primary */
+
+    --c-accent: 251 191 36; /* #FBBF24 */
+    --c-accent-soft: 51 39 10; /* #33270A */
+    --c-accent-text: 251 191 36;
+
+    --c-success: 52 211 153; /* #34D399 */
+    --c-success-soft: 13 47 38; /* #0D2F26 */
+    --c-warning: 251 191 36; /* #FBBF24 */
+    --c-warning-soft: 51 39 10; /* #33270A */
+    --c-danger: 248 113 113; /* #F87171 */
+    --c-danger-text: 248 113 113;
+    --c-danger-soft: 58 21 25; /* #3A1519 */
+    --c-danger-on: 11 16 32;
+    --c-info: 56 189 248; /* #38BDF8 */
+    --c-info-soft: 12 45 66; /* #0C2D42 */
+
+    --c-hero: 49 46 129; /* #312E81 */
+    --c-scrim: 0 0 0;
+
+    --color-brand-blue: 129 140 248;
     --color-sky-100: 20 48 107;
 
-    --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.2),
-      0 8px 24px rgba(0, 0, 0, 0.3);
-    --shadow-lifted: 0 4px 6px rgba(0, 0, 0, 0.25),
-      0 12px 28px rgba(0, 0, 0, 0.4);
+    /* Dark mode leans on borders, not shadows */
+    --shadow-card: none;
+    --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.5);
 
     color-scheme: dark;
   }
 
-  /* ── Base resets ── */
+  /* ── Base ── */
   *,
   *::before,
   *::after {
-    @apply border-slate-200;
+    border-color: rgb(var(--c-line));
   }
 
-  /* ── Mobile safe area insets & pull-to-refresh prevention ── */
   html,
   body {
     overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply min-h-screen bg-slate-50 text-slate-700 font-sans;
+    @apply min-h-screen bg-page font-sans text-base text-ink-body antialiased;
+    line-height: 1.5;
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
   }
 
-  /* ── Focus ring utility ── */
-  .focus-ring {
-    @apply outline-none ring-2 ring-brand-blue/40 ring-offset-2 ring-offset-slate-50 dark:ring-offset-navy-900;
+  /* Headings: one weight scale, 1.25 line height */
+  h1, h2, h3, h4, .font-display {
+    line-height: 1.25;
+    letter-spacing: -0.01em;
   }
 
-  /* ── Respect prefers-reduced-motion globally ── */
+  /* Hindi / Marathi use the bundled Devanagari face and a roomier line height */
+  [lang='hi'], [lang='mr'] {
+    font-family: 'Noto Sans Devanagari', 'Inter Variable', system-ui, sans-serif;
+    line-height: 1.6;
+  }
+  [lang='hi'] :is(h1, h2, h3, h4), [lang='mr'] :is(h1, h2, h3, h4) {
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+
+  ::selection {
+    background: rgb(var(--c-primary) / 0.25);
+  }
+
+  /* Visible keyboard focus everywhere, never on mouse click */
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-primary));
+    outline-offset: 2px;
+  }
+
+  /* Slim scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--c-line-strong) / 0.6) transparent;
+  }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb {
+    background: rgb(var(--c-line-strong) / 0.5);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  .focus-ring {
+    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-page;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -88,62 +215,56 @@
 }
 
 @layer components {
-  /* ═════════ Premium glassmorphism system ═════════ */
+  /* ═════════ Surfaces (class names kept so every page picks the theme up) ═════════ */
 
-  /* App background: navy → electric-blue mesh that the glass panels float above */
   .app-bg {
-    @apply relative isolate min-h-screen text-slate-800 dark:text-slate-100;
-    background-color: #eaf1ff;
-    background-image:
-      radial-gradient(60rem 40rem at 10% -10%, rgba(47, 123, 255, 0.28), transparent 60%),
-      radial-gradient(50rem 36rem at 100% 0%, rgba(20, 48, 107, 0.22), transparent 60%),
-      radial-gradient(40rem 30rem at 50% 110%, rgba(91, 157, 255, 0.25), transparent 60%);
-    background-attachment: fixed;
-  }
-  .dark .app-bg {
-    background-color: #070f26;
-    background-image:
-      radial-gradient(60rem 40rem at 10% -10%, rgba(47, 123, 255, 0.35), transparent 60%),
-      radial-gradient(50rem 36rem at 100% 0%, rgba(20, 48, 107, 0.7), transparent 60%),
-      radial-gradient(40rem 30rem at 50% 110%, rgba(29, 95, 232, 0.28), transparent 60%);
+    @apply relative isolate min-h-screen bg-page text-ink-body;
   }
 
-  /* Frosted glass surface */
+  /* Card: solid white, thin border, soft shadow. No blur. */
   .glass {
-    @apply bg-white/65 dark:bg-white/[0.06] backdrop-blur-xl
-      border border-white/70 dark:border-white/10;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 10px 30px rgba(11, 27, 63, 0.10);
-  }
-  .dark .glass {
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 10px 30px rgba(0, 0, 0, 0.35);
-  }
-  /* Slightly stronger glass for navigation (needs readable text over any content) */
-  .glass-nav {
-    @apply bg-white/75 dark:bg-navy-900/70 backdrop-blur-2xl
-      border border-white/80 dark:border-white/10;
-    box-shadow: 0 12px 40px rgba(11, 27, 63, 0.18);
-  }
-  /* Navy → electric blue gradient panel (hero, CTA) */
-  .gradient-electric {
-    background-image: linear-gradient(135deg, #0b1b3f 0%, #14306b 45%, #2f7bff 100%);
-  }
-  /* Browsers without backdrop-filter get a solid, readable surface */
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass { @apply bg-white dark:bg-navy-900; }
-    .glass-nav { @apply bg-white dark:bg-navy-900; }
+    @apply rounded-card border border-line bg-surface;
+    box-shadow: var(--shadow-card);
   }
 
-  /* Playful "pressable" 3D button (Duolingo-like) */
-  .btn-3d {
-    box-shadow: 0 4px 0 0 rgba(15, 55, 160, 0.9);
-    transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+  /* Popover / menu / top bar: solid, no blur */
+  .glass-nav {
+    @apply border border-line bg-surface;
+    box-shadow: var(--shadow-popover);
   }
-  .btn-3d:hover { transform: translateY(-1px); box-shadow: 0 5px 0 0 rgba(15, 55, 160, 0.9); }
-  .btn-3d:active { transform: translateY(3px); box-shadow: 0 1px 0 0 rgba(15, 55, 160, 0.9); }
+
+  /* Hero / CTA panel: flat solid colour, no gradient */
+  .gradient-electric {
+    background-color: rgb(var(--c-hero));
+    color: #fff;
+  }
+
+  /* Legacy 3D button hook: now flat */
+  .btn-3d {
+    box-shadow: none;
+  }
+
+  /* ═════════ Typography helpers ═════════ */
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-wider text-primary;
+  }
+  .page-title {
+    @apply text-2xl font-bold text-ink sm:text-3xl;
+  }
+  .page-subtitle {
+    @apply mt-1 max-w-2xl text-sm text-ink-muted;
+  }
+
+  /* ═════════ Native form controls ═════════ */
+  .field {
+    @apply w-full rounded-input border border-line-strong bg-surface px-3.5 text-sm text-ink
+      placeholder:text-ink-muted outline-none transition
+      focus:border-primary focus:ring-2 focus:ring-primary/30
+      disabled:cursor-not-allowed disabled:opacity-60;
+  }
 }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
+  .text-balance { text-wrap: balance; }
+  .pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
 }

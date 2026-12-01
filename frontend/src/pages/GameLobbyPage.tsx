@@ -112,7 +112,7 @@ export function GameLobbyPage() {
           <p className="text-sm font-bold uppercase tracking-widest text-brand-gold mb-2">
             Tournament Starting In
           </p>
-          <div className="text-8xl font-black font-display text-white animate-bounce">
+          <div className="text-[6rem] leading-none font-black font-display text-white animate-bounce">
             {countdown}
           </div>
           <p className="text-xs text-slate-300 mt-4">Syncing question engines with server...</p>

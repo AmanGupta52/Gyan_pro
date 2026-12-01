@@ -13,6 +13,7 @@ import {
   Play,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useFeatures } from '@/hooks/useFeatures';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -55,6 +56,7 @@ interface UserTeamItem {
 export function CompetitionDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const { features, isLoading: featuresLoading } = useFeatures();
   const navigate = useNavigate();
 
   const [competition, setCompetition] = useState<CompetitionDetail | null>(null);
@@ -73,7 +75,7 @@ export function CompetitionDetailPage() {
         setLoading(true);
         const [compRes, teamsRes, regRes] = await Promise.all([
           api.get(`/competitions/${id}`),
-          user ? api.get('/teams/my') : Promise.resolve({ data: { data: [] } }),
+          user && features.teams ? api.get('/teams/my') : Promise.resolve({ data: { data: [] } }),
           user ? api.get('/competitions/my/registrations') : Promise.resolve({ data: { data: [] } }),
         ]);
 
@@ -94,10 +96,10 @@ export function CompetitionDetailPage() {
       }
     };
 
-    if (id) {
+    if (id && !featuresLoading) {
       fetchData();
     }
-  }, [id, user]);
+  }, [id, user, features.teams, featuresLoading]);
 
   if (loading) {
     return (
@@ -215,6 +217,10 @@ export function CompetitionDetailPage() {
                   Squad Registered
                 </Badge>
               )
+            ) : isRegistrationOpen && competition.participationMode === 'team' && !features.teams ? (
+              <Button size="lg" disabled>
+                Team entries unavailable
+              </Button>
             ) : isRegistrationOpen ? (
               <Button
                 size="lg"
@@ -307,6 +313,11 @@ export function CompetitionDetailPage() {
             <li>
               Speed Bonus: Up to <span className="font-semibold text-emerald-600 dark:text-emerald-400">+{competition.scoringConfig?.speedBonusMax || 50}</span> points rewarded for faster submissions.
             </li>
+            {(competition.scoringConfig?.penaltyWrong ?? 0) !== 0 && (
+              <li>
+                Wrong answers change your score by <span className="font-semibold">{competition.scoringConfig.penaltyWrong}</span> points.
+              </li>
+            )}
             <li>
               Tie-Breaker Rule: Server-authoritative resolution based on <span className="font-semibold capitalize">{competition.tieBreakRules}</span>.
             </li>
@@ -317,6 +328,9 @@ export function CompetitionDetailPage() {
               An official QR-verifiable certificate will be issued upon competition completion.
             </li>
           </ul>
+          {competition.rulesText && (
+            <p className="whitespace-pre-line rounded-input bg-surface-muted p-3 text-sm text-ink-body">{competition.rulesText}</p>
+          )}
         </div>
       </Card>
 

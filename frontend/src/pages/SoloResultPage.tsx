@@ -66,7 +66,7 @@ export function SoloResultPage() {
       <section className="gradient-electric rounded-[28px] p-6 text-center text-white shadow-lifted sm:p-10">
         <Trophy className="mx-auto h-10 w-10" aria-hidden />
         <p className="mt-3 text-sm font-semibold uppercase tracking-widest text-white/80">{r.title}</p>
-        <p className="mt-2 font-display text-6xl font-black">{r.totalScore}</p>
+        <p className="mt-2 font-display text-4xl font-black">{r.totalScore}</p>
         <p className="text-white/80">points</p>
         {!isPractice && (
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">

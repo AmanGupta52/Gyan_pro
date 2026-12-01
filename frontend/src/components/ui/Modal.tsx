@@ -1,8 +1,26 @@
 import { type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+/* ─────────────────────────────────────────────
+ * Modal
+ *
+ * Layout (the reason long forms no longer get cut off):
+ *   ┌ header  (title, description, close)  — fixed
+ *   ├ body    (children)                   — scrolls
+ *   └ footer  (actions, optional)          — fixed
+ * The panel is never taller than the visible screen (dvh handles mobile
+ * browser bars) and becomes a bottom sheet on phones.
+ * ───────────────────────────────────────────── */
+
+const SIZES = {
+  sm: 'sm:max-w-md',
+  md: 'sm:max-w-lg',
+  lg: 'sm:max-w-2xl',
+  xl: 'sm:max-w-4xl',
+} as const;
 
 export interface ModalProps {
   open?: boolean;
@@ -12,18 +30,13 @@ export interface ModalProps {
   title: string;
   description?: string;
   children: ReactNode;
+  /** Pinned action bar under the scrolling body (e.g. Cancel / Save) */
+  footer?: ReactNode;
+  size?: keyof typeof SIZES;
   className?: string;
+  /** Class names for the scrolling body (padding etc.) */
+  bodyClassName?: string;
 }
-
-const overlayVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1 },
-};
-
-const contentVariants = {
-  hidden: { opacity: 0, scale: 0.95 },
-  visible: { opacity: 1, scale: 1 },
-};
 
 export function Modal({
   open,
@@ -33,17 +46,18 @@ export function Modal({
   title,
   description,
   children,
+  footer,
+  size = 'md',
   className,
+  bodyClassName,
 }: ModalProps) {
   const isModalOpen = open ?? isOpen ?? false;
+  const reduceMotion = useReducedMotion();
+  const slide = reduceMotion ? 0 : 24;
 
-  const handleOpenChange = (newOpen: boolean) => {
-    if (onOpenChange) {
-      onOpenChange(newOpen);
-    }
-    if (!newOpen && onClose) {
-      onClose();
-    }
+  const handleOpenChange = (next: boolean) => {
+    onOpenChange?.(next);
+    if (!next) onClose?.();
   };
 
   return (
@@ -53,56 +67,71 @@ export function Modal({
           <Dialog.Portal forceMount>
             <Dialog.Overlay asChild>
               <motion.div
-                className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
-                variants={overlayVariants}
-                initial="hidden"
-                animate="visible"
-                exit="hidden"
+                className="fixed inset-0 z-50 bg-scrim/60"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
               />
             </Dialog.Overlay>
 
-            <Dialog.Content asChild>
-              <motion.div
-                className={cn(
-                  'fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-lg',
-                  'glass-nav rounded-3xl p-6 shadow-lifted',
-                  'focus:outline-none',
-                  className
-                )}
-                style={{ x: '-50%', y: '-50%' }}
-                variants={contentVariants}
-                initial="hidden"
-                animate="visible"
-                exit="hidden"
-                transition={{ duration: 0.2, ease: 'easeOut' }}
-              >
-                <Dialog.Close
+            {/* The wrapper only positions the panel; clicks outside the panel reach the overlay. */}
+            <div className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
+              <Dialog.Content asChild>
+                <motion.div
                   className={cn(
-                    'absolute right-4 top-4 rounded-lg p-1.5',
-                    'text-slate-700/60 hover:text-slate-700 hover:bg-slate-200/60 dark:text-slate-200',
-                    'dark:text-slate-200/60 dark:hover:text-slate-200 dark:hover:bg-navy-700/60',
-                    'outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40',
-                    'transition-colors'
+                    'pointer-events-auto relative flex w-full flex-col overflow-hidden',
+                    'max-h-[92dvh] rounded-t-hero sm:max-h-[min(90dvh,880px)] sm:rounded-hero',
+                    'glass-nav',
+                    'focus:outline-none',
+                    SIZES[size],
+                    className,
                   )}
-                  aria-label="Close"
+                  initial={{ opacity: 0, y: slide }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: slide }}
+                  transition={{ duration: 0.2, ease: 'easeOut' }}
                 >
-                  <X className="h-4 w-4" />
-                </Dialog.Close>
+                  {/* Header */}
+                  <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
+                    <div className="min-w-0">
+                      <Dialog.Title className="text-lg font-semibold text-ink">
+                        {title}
+                      </Dialog.Title>
+                      {description ? (
+                        <Dialog.Description className="mt-0.5 text-sm text-ink-muted">
+                          {description}
+                        </Dialog.Description>
+                      ) : (
+                        <Dialog.Description className="sr-only">{title}</Dialog.Description>
+                      )}
+                    </div>
+                    <Dialog.Close
+                      className={cn(
+                        'grid h-11 w-11 shrink-0 place-items-center rounded-input',
+                        'text-ink-muted hover:bg-surface-muted hover:text-ink',
+                        'outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary',
+                      )}
+                      aria-label="Close"
+                    >
+                      <X className="h-5 w-5" />
+                    </Dialog.Close>
+                  </div>
 
-                <Dialog.Title className="text-lg font-semibold text-slate-700 dark:text-slate-200 pr-8">
-                  {title}
-                </Dialog.Title>
+                  {/* Body – the only part that scrolls */}
+                  <div className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6', bodyClassName)}>
+                    {children}
+                  </div>
 
-                {description && (
-                  <Dialog.Description className="mt-1 text-sm text-slate-700/60 dark:text-slate-200/60">
-                    {description}
-                  </Dialog.Description>
-                )}
-
-                <div className="mt-4">{children}</div>
-              </motion.div>
-            </Dialog.Content>
+                  {/* Footer */}
+                  {footer && (
+                    <div className="shrink-0 border-t border-line bg-surface-muted px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-6">
+                      {footer}
+                    </div>
+                  )}
+                </motion.div>
+              </Dialog.Content>
+            </div>
           </Dialog.Portal>
         )}
       </AnimatePresence>

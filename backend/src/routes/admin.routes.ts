@@ -4,6 +4,7 @@ import * as adminController from '../controllers/admin.controller.js';
 import { validate } from '../middleware/validate.js';
 import { createTeacherSchema, updateRoleSchema } from '../validators/quiz.validator.js';
 import * as donationController from '../controllers/donation.controller.js';
+import { requireFeature } from '../middleware/featureFlag.js';
 
 const router = Router();
 
@@ -34,7 +35,7 @@ router.get('/competitions/:id/questions', adminController.getCompetitionQuestion
 router.get('/audit-logs', adminController.getAuditLogs);
 
 // Donation settings
-router.get('/donations/settings', donationController.getSettings);
-router.put('/donations/settings', donationController.updateSettings);
+router.get('/donations/settings', requireFeature('donations'), donationController.getSettings);
+router.put('/donations/settings', requireFeature('donations'), donationController.updateSettings);
 
 export default router;

@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import api from '@/config/api';
 import { useAuth } from '@/hooks/useAuth';
+import { useFeatures } from '@/hooks/useFeatures';
 import { Mascot } from '@/components/brand/Mascot';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -85,6 +86,7 @@ const formatIST = (iso: string) =>
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const { features } = useFeatures();
   const now = useNow();
 
   // Match history + solo quiz/practice activity, combined into one streak, XP and badge set
@@ -95,6 +97,7 @@ export function DashboardPage() {
   });
   const teamsQ = useQuery({
     queryKey: ['dashboard', 'teams'],
+    enabled: features.teams,
     queryFn: async () => ((await api.get('/teams/my')).data.data ?? []) as SquadSummary[],
   });
   const compsQ = useQuery({
@@ -103,14 +106,14 @@ export function DashboardPage() {
   });
 
   const history = daily.matches;
-  const teams = teamsQ.data ?? [];
+  const teams = features.teams ? (teamsQ.data ?? []) : [];
 
   const streak = daily.streak;
   const progress = daily.progress;
   const soloBadges = daily.badges;
   const achievements = useMemo(
-    () => computeAchievements(history, streak, teams.length),
-    [history, streak, teams.length]
+    () => computeAchievements(history, streak, teams.length).filter((a) => features.teams || a.id !== 'team'),
+    [history, streak, teams.length, features.teams]
   );
   const unlockedCount =
     achievements.filter((a) => a.unlocked).length + soloBadges.filter((b) => b.unlocked).length;
@@ -142,42 +145,54 @@ export function DashboardPage() {
     status: string; variant: 'info' | 'warning' | 'default' | 'success'; locked?: string;
   }> = [
     { n: '01', title: 'Registration', desc: 'Join an upcoming individual or team competition.', Icon: ClipboardList, to: '/competitions', status: openComp ? 'Open now' : 'Browse', variant: openComp ? 'success' : 'info' },
-    { n: '02', title: 'Instructions', desc: 'Rules, scoring, time limits and tie-breakers.', Icon: BookOpen, to: '/instructions', status: 'Read', variant: 'info' },
-    { n: '03', title: 'Teams', desc: 'Build a squad of 2, 4 or 6 and invite players.', Icon: Users, to: '/teams', status: teams.length ? 'Ready' : 'Action needed', variant: teams.length ? 'success' : 'warning' },
+    { n: '02', title: 'Help and rules', desc: 'Rules, scoring, time limits and tie-breakers.', Icon: BookOpen, to: '/dashboard?help=1', status: 'Read', variant: 'info' },
+    ...(features.teams
+      ? [{ n: '03', title: 'Teams', desc: 'Build a squad of 2, 4 or 6 and invite players.', Icon: Users, to: '/teams', status: teams.length ? 'Ready' : 'Action needed', variant: (teams.length ? 'success' : 'warning') as 'success' | 'warning' }]
+      : []),
     { n: '04', title: 'Multiplayer Game', desc: 'Real-time quiz arena with synchronized questions.', Icon: Gamepad2, to: liveComp ? `/competitions/${liveComp._id}` : '/competitions', status: liveComp ? 'Live' : 'Locked', variant: liveComp ? 'success' : 'default', locked: liveComp ? undefined : 'Opens when a competition you joined goes Live.' },
     { n: '05', title: 'Results', desc: 'Rankings, accuracy and per-question review.', Icon: Trophy, to: '/leaderboard', status: history.length ? 'Ready' : 'No results yet', variant: history.length ? 'success' : 'default' },
     { n: '06', title: 'Certificates', desc: 'Download verifiable certificates with QR codes.', Icon: Award, to: '/certificates', status: 'Ready', variant: 'success' },
-    { n: '07', title: 'Donation', desc: 'Support prizes, technology and student participation.', Icon: Heart, to: '/support', status: 'Ready', variant: 'info' },
+    ...(features.donations
+      ? [{ n: '07', title: 'Donation', desc: 'Support prizes, technology and student participation.', Icon: Heart, to: '/support', status: 'Ready', variant: 'info' as const }]
+      : []),
     { n: '08', title: 'Profile', desc: 'Personal details, education and guardian info.', Icon: UserCircle, to: '/profile', status: 'Ready', variant: 'info' },
   ];
 
   return (
     <div className="space-y-6 animate-fade-in">
       {/* ── Hero ───────────────────────────────────────── */}
-      <section className="gradient-electric relative overflow-hidden rounded-[28px] p-6 text-white shadow-lifted sm:p-10">
-        <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
+      <section className="gradient-electric relative overflow-hidden rounded-hero p-6 text-white sm:p-10">
         <div className="relative z-10 grid items-center gap-6 md:grid-cols-[1fr_auto]">
           <div className="space-y-4">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-sky-100 backdrop-blur">
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" aria-hidden />
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden />
               Namaste, {firstName}!
             </span>
-            <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-6xl">
-              GYAN<span className="text-sky-300">-26</span>
+            <h1 className="text-4xl font-bold tracking-tight">
+              GYAN-26
             </h1>
-            <p className="text-lg font-semibold text-sky-100 sm:text-xl">Kaun Banega Gyanwan Vivekvan Gunwan</p>
-            <p className="text-sm font-semibold uppercase tracking-widest text-sky-300">Junior KG se PhD Tak</p>
+            <p className="text-lg font-semibold text-white sm:text-xl">Kaun Banega Gyanwan Vivekvan Gunwan</p>
+            <p className="text-sm font-semibold uppercase tracking-widest text-white/90">Junior KG se PhD Tak</p>
             <Link
               to={cta.to}
-              className="btn-3d inline-flex h-12 items-center gap-2 rounded-2xl bg-white px-6 font-bold text-navy-900 outline-none focus-visible:ring-4 focus-visible:ring-white/50"
-              style={{ boxShadow: '0 4px 0 0 rgba(148,180,255,0.9)' }}
+              className="inline-flex h-12 items-center gap-2 rounded-input bg-white px-6 font-semibold text-hero outline-none hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-hero"
             >
               {cta.label}
-              <ArrowRight className="h-4 w-4 text-electric-600" aria-hidden />
+              <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </div>
           <Mascot className="mx-auto h-40 w-40 animate-float sm:h-52 sm:w-52" />
         </div>
+      </section>
+
+      {/* ── What is what ───────────────────────────────── */}
+      <section aria-label="Competitions and quizzes explained" className="grid gap-3 sm:grid-cols-2">
+        <p className="rounded-card border border-line bg-surface p-4 text-sm text-ink-body">
+          <strong className="text-ink">Competitions</strong> are scheduled events where everyone answers the same questions and is ranked on a leaderboard.
+        </p>
+        <p className="rounded-card border border-line bg-surface p-4 text-sm text-ink-body">
+          <strong className="text-ink">Quizzes</strong> are practice sets from your teachers or the library that you can play on your own, any time.
+        </p>
       </section>
 
       {/* ── Learning progress: streak · XP · stats ─────── */}
@@ -244,7 +259,7 @@ export function DashboardPage() {
       </section>
 
       {/* ── Next competition + squad ───────────────────── */}
-      <section className="grid gap-4 md:grid-cols-2">
+      <section className={cn('grid gap-4', features.teams && 'md:grid-cols-2')}>
         <Card className="flex flex-col justify-between gap-4">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
             <CalendarClock className="h-4 w-4 text-electric-500" aria-hidden />
@@ -275,31 +290,33 @@ export function DashboardPage() {
           )}
         </Card>
 
-        <Card className="flex flex-col justify-between gap-4">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-            <Users className="h-4 w-4 text-emerald-600" aria-hidden />
-            Your team
-          </div>
-          {teamsQ.isLoading ? (
-            <div className="space-y-2"><Skeleton height={24} width="60%" /><Skeleton /></div>
-          ) : teams.length ? (
-            <ul className="space-y-2">
-              {teams.slice(0, 2).map((t) => (
-                <li key={t._id} className="flex items-center justify-between gap-3">
-                  <span className="truncate font-display font-bold text-slate-900 dark:text-white">{t.name}</span>
-                  <Badge variant={t.members.length === t.size ? 'success' : 'warning'}>
-                    {t.members.length} of {t.size} members
-                  </Badge>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-slate-600 dark:text-slate-300">You haven&apos;t joined a team yet.</p>
-          )}
-          <Link to="/teams" className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-electric-500/10 px-4 text-sm font-bold text-electric-600 hover:bg-electric-500/20 dark:text-sky-200">
-            {teams.length ? 'Manage teams' : 'Create or join a team'} <ArrowRight className="h-4 w-4" aria-hidden />
-          </Link>
-        </Card>
+        {features.teams && (
+          <Card className="flex flex-col justify-between gap-4">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <Users className="h-4 w-4 text-emerald-600" aria-hidden />
+              Your team
+            </div>
+            {teamsQ.isLoading ? (
+              <div className="space-y-2"><Skeleton height={24} width="60%" /><Skeleton /></div>
+            ) : teams.length ? (
+              <ul className="space-y-2">
+                {teams.slice(0, 2).map((t) => (
+                  <li key={t._id} className="flex items-center justify-between gap-3">
+                    <span className="truncate font-display font-bold text-slate-900 dark:text-white">{t.name}</span>
+                    <Badge variant={t.members.length === t.size ? 'success' : 'warning'}>
+                      {t.members.length} of {t.size} members
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-600 dark:text-slate-300">You haven&apos;t joined a team yet.</p>
+            )}
+            <Link to="/teams" className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-electric-500/10 px-4 text-sm font-bold text-electric-600 hover:bg-electric-500/20 dark:text-sky-200">
+              {teams.length ? 'Manage teams' : 'Create or join a team'} <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          </Card>
+        )}
       </section>
 
       {/* ── Achievements ───────────────────────────────── */}
@@ -406,10 +423,12 @@ export function DashboardPage() {
       <section aria-labelledby="hub-title" className="space-y-3">
         <h2 id="hub-title" className="font-display text-xl font-extrabold text-slate-900 dark:text-white">Competition hub</h2>
         <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
-          {tiles.map(({ n, title, desc, Icon, to, status, variant, locked }) => {
+          {tiles.map((tile, index) => {
+            const { title, desc, Icon, to, status, variant, locked } = tile;
+            const n = String(index + 1).padStart(2, '0'); // numbering stays continuous when modules are hidden
             const body = (
               <>
-                <span aria-hidden className="pointer-events-none absolute -right-1 -top-3 select-none font-display text-6xl font-black text-slate-900/[0.06] dark:text-white/[0.07]">{n}</span>
+                <span aria-hidden className="pointer-events-none absolute -right-1 -top-3 select-none font-display text-4xl font-black text-slate-900/[0.06] dark:text-white/[0.07]">{n}</span>
                 <div className="relative mb-4 flex items-center justify-between">
                   <span className="grid h-12 w-12 place-items-center rounded-2xl bg-electric-500/15 text-electric-600 transition-transform group-hover:scale-110 group-hover:-rotate-6 dark:text-sky-200">
                     <Icon className="h-6 w-6" aria-hidden />

@@ -31,7 +31,7 @@ export function Avatar({ src, name, size = 'md', className, ...props }: AvatarPr
       aria-label={name}
       className={cn(
         'relative inline-flex shrink-0 items-center justify-center rounded-full',
-        'bg-brand-blue/10 font-semibold text-brand-blue',
+        'bg-primary-soft font-semibold text-primary',
         'select-none overflow-hidden',
         sizeStyles[size],
         className,
