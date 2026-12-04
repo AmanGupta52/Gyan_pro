@@ -60,6 +60,7 @@ export function AdminLayout({ mode = 'admin' }: { mode?: 'admin' | 'studio' }) {
       icon: GraduationCap,
       match: (p) => p.startsWith('/studio/classes') || p.startsWith('/studio/assignments'),
     },
+    { label: 'Competitions', path: '/studio/competitions', icon: Trophy },
     { label: 'Question Bank', path: '/studio/questions', icon: HelpCircle },
     ...(isModerator ? [{ label: 'Admin Panel', path: '/admin', icon: ShieldCheck, match: () => false }] : []),
   ];

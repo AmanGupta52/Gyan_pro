@@ -46,7 +46,7 @@ export function TopBar({ onOpenHelp }: { onOpenHelp: () => void }) {
 
   const menuItems = [
     { to: '/profile', label: 'My Profile', Icon: UserIcon },
-    { to: '/history', label: 'Match History', Icon: History },
+    { to: '/my-results', label: 'My results', Icon: History },
     ...(features.donations ? [{ to: '/support', label: 'Support GYAN-26', Icon: Sparkles }] : []),
     ...(isStaff ? [{ to: '/studio', label: 'Quiz Studio', Icon: GraduationCap }] : []),
     ...(isAdmin ? [{ to: '/admin', label: 'Admin Panel', Icon: Shield }] : []),

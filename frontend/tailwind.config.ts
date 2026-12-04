@@ -43,6 +43,7 @@ const config: Config = {
           DEFAULT: 'rgb(var(--c-accent) / <alpha-value>)',
           soft: 'rgb(var(--c-accent-soft) / <alpha-value>)',
           text: 'rgb(var(--c-accent-text) / <alpha-value>)',
+          on: 'rgb(var(--c-accent-on) / <alpha-value>)',
         },
         success: {
           DEFAULT: 'rgb(var(--c-success) / <alpha-value>)',
@@ -62,7 +63,10 @@ const config: Config = {
           DEFAULT: 'rgb(var(--c-info) / <alpha-value>)',
           soft: 'rgb(var(--c-info-soft) / <alpha-value>)',
         },
-        hero: 'rgb(var(--c-hero) / <alpha-value>)',
+        hero: {
+          DEFAULT: 'rgb(var(--c-hero) / <alpha-value>)',
+          on: 'rgb(var(--c-hero-on) / <alpha-value>)',
+        },
         scrim: 'rgb(var(--c-scrim) / <alpha-value>)',
 
         // ── Legacy palette: kept so unmigrated pages render; electric now follows the indigo primary ──

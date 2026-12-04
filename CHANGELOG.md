@@ -1,83 +1,96 @@
-# CHANGELOG: GYAN-26 update, batch 1
+# CHANGELOG: GYAN-26 update (batches 1 to 3)
 
-Scope of this batch: Render warning fix, feature flags (Part B), design tokens and shared components (start of Part A).
-Parts C, D and E are **not started**. See "Not done" below.
+## Verification (run on this exact code)
+| Check | Result |
+|---|---|
+| Backend `tsc --noEmit` and `npm run build` | pass |
+| Backend tests | **236 pass** (107 before) |
+| Frontend `tsc -b` and `npm run build` | pass |
+| Frontend tests | **153 pass** (28 before) |
 
-## Verified
-- Backend: `tsc` build passes, 114 tests pass (107 existing + 7 new).
-- Frontend: `tsc -b` passes, 92 tests pass (28 existing + 64 new), `vite build` passes.
-- Not verified: anything visual (no browser available), the Android build, a real MongoDB or Render deploy.
+**Not verified:** anything visual (no browser was available: dark mode, 360px layout, focus rings), the Android build, a real MongoDB, Render or EmailJS. Treat the manual checklist (`MANUAL_TEST_CHECKLIST.md`) as required before release.
 
-## Changes
+## Delete these three files by hand (a zip cannot delete)
+- `frontend/src/pages/InstructionsPage.tsx` (replaced by the Help drawer)
+- `frontend/src/pages/MatchHistoryPage.tsx` (replaced by My results)
+- `frontend/src/components/auth/AuthHero.tsx` (the blue box on the sign-in page, removed)
 
-### Bug fix
-- `backend/src/models/Subject.ts`: removed a second `{ code: 1 }` unique index. This was the Mongoose "Duplicate schema index" warning in the Render log. The field already declares `unique: true`, so behaviour is unchanged.
+Then run `npm install` in `frontend/` (two font packages were added).
 
-### Feature flags (Part B)
-- `FEATURE_DONATIONS` and `FEATURE_TEAMS`, both default `false`, validated at startup (true/false, 1/0, yes/no, on/off).
-- New public `GET /api/config/features`.
-- While off: `/api/donations/*`, `/api/admin/donations/*`, `/api/teams/*` and `/api/invitations/*` return 404 `FEATURE_DISABLED`. No data is deleted.
-- Teams off: registering a team for a team-mode competition is rejected. Individual competitions still work (they run as a one-person team internally).
-- Frontend hides the Teams and Support menu items, bottom-nav tab, dashboard tile and widget, and the "team" achievement. `/teams` and `/support` redirect to `/dashboard`.
-- `/donate` redirect removed (the URL is now a 404).
-- `/instructions` redirects to `/dashboard?help=1`, which opens the new Help and FAQ drawer. Competition pages now also show the organiser's `rulesText` and any wrong-answer penalty.
-- Dashboard now explains Competitions versus Quizzes in one sentence each.
+## Batch 3 (latest)
 
-### Other backend
-- `FRONTEND_URL`'s origin is always allowed by CORS.
+### Teachers can create and edit competitions
+- Teachers, admins and superAdmins can **create, edit, open registration, close, start, finish, archive and choose questions for** competitions. **A teacher can manage only the competitions they created**; admins and superAdmins manage all of them. Competitions created before this update have no owner, so teachers cannot touch them.
+- Teachers get a **Competitions** item in the Quiz Studio menu (`/studio/competitions`). Everything else under `/api/admin` (users, stats, audit log, teachers, donations, CSV export, bulk certificate issue) stays closed to teachers. A teacher can only use questions they can see (their own plus the shared admin bank).
+- **New Edit dialog** (the old page could only create). Rules, enforced by the server: in a **Draft** everything can change; once registration opens, the game rules (level, mode, team size, number of questions, seconds per question, tie-break) are **locked** while name, description, dates and rules text stay editable; from **Live** onward only the wording can change. Questions can no longer be swapped while a competition is Live, Completed or Archived.
+- **Safety fix:** the old create and edit endpoints copied whatever the request contained straight into the competition (including `status`). Create and edit now accept only a fixed list of fields with validation (dates in order, sensible limits); `status` and the owner can never be set that way.
+- The competitions page now uses a new list endpoint (`GET /api/admin/competitions`: all for admins, own for teachers). The old page asked the public list, which hides Drafts, so a newly created Draft was invisible. It is also a card list on phones, has loading, empty and error states, and treats times you type as **India time** whatever your device's time zone is.
+- Typed-answer questions are hidden when choosing questions for a live competition.
+- New: `Competition.createdBy` (optional, no migration).
 
-### Design tokens and components (Part A, partial)
-- All colour tokens from the brief are defined once in `frontend/src/index.css` (light and dark) and mapped in `tailwind.config.ts` (`bg-page`, `bg-surface`, `text-ink`, `bg-primary`, and so on). Type scale 12 to 36, radii 8/12/16, two shadow levels, flat solid surfaces.
-- Inter (variable) and Noto Sans Devanagari are bundled locally via `@fontsource` (works offline in the Android app). Devanagari applies for `lang="hi"` and `lang="mr"`. Google Fonts links removed.
-- Rebuilt on tokens: Button, Card, Badge, Input, Textarea, Select, Modal (dvh, bottom sheet on phones, reduced motion, 44px close), Tabs, Table, Skeleton, EmptyState, Pagination, Avatar, ProgressRing, CopyButton, Stepper, PasswordStrength, TopBar, BottomNav, AppLayout, AdminLayout.
-- Accessibility fixes: password show/hide button is now keyboard reachable with a 44px target; `user-scalable=no` removed from `index.html`; admin mobile menu button has `aria-expanded` and a label.
-- Dashboard hero is now a flat panel with no 3D button.
-- Global classes `.glass`, `.glass-nav`, `.gradient-electric`, `.app-bg` now render flat tokenised surfaces, so unmigrated pages pick up the new look.
+### Sign-in page
+- The blue promotional box (AuthHero) is gone; the page is just the Sign In / Register form, centred, on every screen size.
 
-### WCAG changes to the specified palette
-| Pair | Problem | Change |
-|---|---|---|
-| Accent #D97706 as text | 3.19:1 on white | Kept for fills and icons; text uses #B45309 (`text-accent-text`) |
-| Danger #DC2626 as text on #FEE2E2 | 3.95:1 | Text uses #B91C1C (`text-danger-text`) |
-| White text on dark primary #818CF8 | 2.98:1 | Buttons use dark ink `#0B1020` in dark mode |
-| Form control borders | #E2E8F0 is only 1.2:1 | New `line-strong` token (#7B8BA3 light, #6B7A93 dark) for controls; cards keep the thin specified border |
-| Dark pressed primary (not in brief) | My first pick was 4.24:1 | #C7D2FE |
+### Registration location fields
+- **Country** is a searchable list of 243 countries (India first). **State** is a searchable list of India's 28 states and 8 union territories, shown only when the country is India. **City** is a searchable list of that state's cities and towns, with **Other** to type a place that is not listed. Outside India, state/province is optional and the city is typed. Changing the country clears the state and city; changing the state clears the city.
+- The city lists are a **curated set of major cities and towns per state** (about 6 to 50 each), not every town in India. Country names come from the browser's own region names. All of this is bundled in the app (no new dependency, works offline in the Android app).
+- New reusable `Combobox` (searchable dropdown with keyboard support and screen-reader labels).
+- Server unchanged for this: it still accepts any text for city, state and country, so older app versions keep working.
 
-Dark-mode soft backgrounds were not specified, so I chose success `#0D2F26`, warning/accent `#33270A`, danger `#3A1519` and info `#0C2D42`. `src/theme.test.ts` re-checks all pairs on every test run.
+## Bug fixes
+- **Render log warning** "Duplicate schema index {code:1}": removed the duplicate in `Subject.ts`.
+- **Registration "Validation failed"** (your screenshot): the form accepted phone numbers (spaces, `+91 …`, `91…`, any country) and special characters that the server rejected. Both sides now share one rule: spaces, dashes, `+91`, `91` and a leading `0` are accepted and cleaned, passwords may use any symbol, and the app now shows *which field* failed ("Phone: Enter a valid 10-digit Indian mobile number") instead of the bare headline. Login by phone works for numbers typed any of those ways and for accounts stored with or without `+91`, with no migration.
+- The register step's **Complete Registration button ran off a 360px screen**: buttons now stack on phones.
+- CORS: the origin of `FRONTEND_URL` is always allowed.
+- `user-scalable=no` removed (blocked pinch-zoom).
+- Creating a typed-answer question would have been rejected by the old "answers must be option IDs" check; fixed.
 
-### Dependencies
-- `@fontsource-variable/inter`, `@fontsource/noto-sans-devanagari`: local font files, no runtime network.
+## Part A: design (largely done)
+- Tokens (light and dark) defined once in `index.css`, mapped in `tailwind.config.ts`; type scale, radii, two shadow levels; Inter and Noto Sans Devanagari bundled locally.
+- **Every page and component** was converted from raw palette classes to tokens (about 1,970 usages, 72 files), gradients and blur removed from content, hero panels are flat. `src/noHardcodedColours.test.ts` now fails the build if a palette class, hex/rgb value, gradient or blur returns. `src/theme.test.ts` checks WCAG AA for every text pair in both modes.
+- Palette adjustments needed for AA: accent text uses #B45309 (accent #D97706 is 3.19:1 on white), danger text #B91C1C, dark-mode button text is dark ink (white on #818CF8 is 2.98:1), form borders use a stronger `line-strong` token, dark pressed primary #C7D2FE. Dark soft backgrounds were my choice (not in your brief).
+- Rebuilt on tokens: Button, Card, Badge, Input, Textarea, Select, Modal, Tabs, Table, Skeleton, EmptyState, Pagination, Avatar, ProgressRing, Stepper, PasswordStrength, CopyButton, new **Switch**, TopBar, BottomNav, AppLayout, AdminLayout.
 
-### Migrations
-None. No fields or collections changed.
+## Part B: remove or hide (done)
+- `FEATURE_DONATIONS` and `FEATURE_TEAMS` (default `false`), `GET /api/config/features`; hidden routes return 404; menus, routes, dashboard widgets hide; no data deleted. Teams off: individual competitions still work; registering a team for a team competition is blocked.
+- `/donate` redirect removed (that URL is now a 404). `/instructions` redirects to the new **Help and FAQ drawer** (`/dashboard?help=1`); competition pages show the organiser's rules text.
 
-### New environment variables
-| Name | Default | Purpose |
-|---|---|---|
-| `FEATURE_DONATIONS` | `false` | Show donations and support |
-| `FEATURE_TEAMS` | `false` | Show teams, invitations and team competitions |
+## Part C
+- **C1 done:** one **My results** page (`/my-results`) with Competitions, Quizzes and Practice tabs. `/history` and a bare `/results` redirect to it; `/results?session=…` and `/solo/:id/result` still work (the solo result page links back to My results). Competition results are a card list on phones and a table on desktop.
+- **C3 done:** dashboard explains Competitions versus Quizzes in one sentence each.
+- **C4:** `/studio/questions` and `/admin/questions` already render the same page and the same backend rules, so filters and permissions are identical (unchanged).
+- **C2 not done** (single certificate service/list).
 
-Note: set `FRONTEND_URL` on Render to your real web address.
+## Part D
+- **D1 done (except the items under "Not done"):** per-account login lockout (5 wrong passwords → 15 minutes); leaderboards show first name plus last initial everywhere and "Anonymous player" for anyone who opts out; *Profile > Privacy and data* has the hide switch and **Delete my account and data**; Privacy Policy and Terms pages; Sentry-ready error hook (off unless `SENTRY_DSN` is set and `@sentry/node` is installed); startup env validation (already existed, extended). The audit log already recorded question deletes and role changes.
+- **D3 partly done:** typed-answer and fill-in-the-blank questions (case, spacing, punctuation, digit-script and number-format insensitive; Devanagari vowel signs are kept so wrong answers don't pass). Authoring in the question bank, a text box in the quiz player, typed answers in results review. Solo quizzes and practice only; live competitions refuse them. Daily streak, daily goal and badges already existed. Explanations already show after each answer.
+- **D4 partly done:** CSV bulk import (max 500 rows, template download, dry run by default, row-by-row errors, duplicates skipped on re-upload); question quality flags on quiz analytics (percent correct per question already existed).
+- **D2:** randomised question and option order per student already existed for solo quizzes (live competitions share one order by design). Tie-break (time, then accuracy) is shown in the Help drawer.
 
-## Files
-New: `backend/src/middleware/featureFlag.ts`, `backend/src/routes/config.routes.ts`, `backend/tests/features.test.ts`, `frontend/src/hooks/useFeatures.ts`, `frontend/src/components/layout/FeatureRoute.tsx`, `frontend/src/components/layout/HelpDrawer.tsx`, `frontend/src/theme.test.ts`, `frontend/src/features.test.tsx`.
-Deleted: `frontend/src/pages/InstructionsPage.tsx`.
-Changed: see the zip contents (everything else under `backend/` and `frontend/`).
-Changed for font sizes only: `AuthHero.tsx`, `GameLobbyPage.tsx`, `SoloResultPage.tsx` (sizes above 36px removed from the scale).
+## Part E
+- `ci.yml` runs type check, tests and build for both apps on every push; the APK workflow now needs a passing `verify` job first. Lint: no ESLint is configured and I did not add one; strict TypeScript is the gate.
+- Indexes for attempts, answers, results and notifications already existed and are adequate; I added none.
+- README: environment variables, feature flags, deployment, backup and restore, CSV import, privacy.
 
-## Not done
-- Part A: pages and many components still use legacy colour classes (about 2,000 uses) and about 96 fixed pixel text sizes. "No hard-coded colours outside the token files" is **not met yet**. Not yet done: tables as card lists on phones, Tooltip/Switch/Checkbox/Radio/StatCard/ProgressBar/Dropdown restyle, dashboard restructure, quiz player, certificates and QR, every page's loading/empty/error audit.
-- Part B: the competitions list still shows team competitions while teams are off.
-- Parts C, D, E: not started.
-- Hindi and Marathi: font support only, no translated strings.
-- `npm audit` reports 8 backend vulnerabilities; untouched.
+## New environment variables
+| Name | Default |
+|---|---|
+| `FEATURE_DONATIONS` | `false` |
+| `FEATURE_TEAMS` | `false` |
+| `SENTRY_DSN` | unset (off) |
+| `VITE_PRIVACY_CONTACT_EMAIL` (frontend) | unset |
 
-## Manual test checklist (for this batch)
-1. Light and dark: toggle the theme on dashboard, competitions, quizzes, profile and admin. Text is readable; buttons, inputs and tabs look consistent.
-2. Widths 360px, 768px, 1280px: bottom nav shows below 768px; no sideways scroll; Modal is a bottom sheet on phones with the footer always visible.
-3. Keyboard only: Tab through top bar, bottom nav, Help drawer (Esc closes, focus returns), password show/hide, modal close. A focus ring is always visible.
-4. Flags off (default): no Teams or Support anywhere in menus, dashboard or bottom nav. `/teams` and `/support` go to dashboard. `/instructions` opens the Help drawer. `/api/config/features` returns both false.
-5. Flags on (`FEATURE_TEAMS=true`, `FEATURE_DONATIONS=true`): items return; team competition registration works.
-6. Roles: student, teacher, admin, superAdmin each open their dashboard and Studio/Admin layout.
-7. Reduced motion: enable the OS setting; modal and skeletons do not animate.
-8. Render: deploy, confirm the Mongoose duplicate-index warning is gone and the web app can call the API (CORS).
+## Migrations
+None destructive. New optional User fields (`failedLoginAttempts`, `lockUntil`, `hideFromLeaderboards`, `deletedAt`) and answer field (`typedAnswer`) all have safe defaults. Question types `text_answer` and `fill_blank` were added to the enum.
+
+## Dependencies added
+`@fontsource-variable/inter`, `@fontsource/noto-sans-devanagari` (frontend; local font files). Nothing else.
+
+## Not done (be aware before relying on it)
+- **Part A:** Tooltip, Checkbox, Radio, ProgressBar and StatCard were not rebuilt; tables other than My results are not card lists on phones; the dashboard was not restructured into the four sections; quiz-player and certificate layouts were recoloured but not redesigned (no QR/print work); a per-page loading/empty/error audit was not done.
+- **Part C:** C2 (unified certificate service).
+- Part C item "teachers create competitions" from your latest request is now done (see Batch 3).
+- **Part D:** D1 rate limit on OTP (no OTP exists; reset and login are already limited); D2 "Report this question", answer-key re-grading and exam-mode anti-cheat (tab-leave warnings, auto-submit, no certificate); D3 weak-topic report and "Revise my mistakes"; D4 Excel (.xlsx) import (needs a spreadsheet dependency; use CSV UTF-8), class analytics CSV export, weekly teacher email, question review/approval workflow; **all of D5** (live quiz, offline pack); **all of D6** (push notifications, Hindi/Marathi strings; only the font is in).
+- Existing places that still show a person's full name: a player's own scorecards, team pages, and teacher/admin tools (by design). Access tokens of a deleted account stay valid until they expire (minutes); the refresh token is removed.
+- Privacy Policy and Terms are plain-language drafts, not legal advice.
+- `npm audit` backend vulnerabilities untouched.

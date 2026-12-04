@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
@@ -9,7 +9,6 @@ import {
   Phone,
   Lock,
   Calendar,
-  MapPin,
   School,
   ShieldAlert,
   ArrowRight,
@@ -27,6 +26,9 @@ import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { Stepper, type StepItem } from '@/components/ui/Stepper';
 import { PasswordStrength } from '@/components/ui/PasswordStrength';
+import { LocationFields } from '@/components/auth/LocationFields';
+import { apiError } from '@/lib/quiz';
+import { cleanPhone } from '@/lib/phone';
 
 const STEPS: StepItem[] = [
   { id: 1, title: 'Account' },
@@ -63,6 +65,7 @@ export function RegisterForm() {
     register,
     handleSubmit,
     watch,
+    setValue,
     trigger,
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
@@ -93,6 +96,10 @@ export function RegisterForm() {
     },
   });
 
+  const touchedLocation = useRef(false);
+  const countryValue = watch('country');
+  const stateValue = watch('state');
+  const cityValue = watch('city');
   const passwordValue = watch('password');
   const dobValue = watch('dateOfBirth');
 
@@ -136,7 +143,7 @@ export function RegisterForm() {
       await registerUser({
         name: formData.name,
         email: formData.email,
-        phone: formData.phone,
+        phone: cleanPhone(formData.phone),
         password: formData.password,
         confirmPassword: formData.confirmPassword,
         dateOfBirth: formData.dateOfBirth,
@@ -144,7 +151,7 @@ export function RegisterForm() {
         state: formData.state,
         country: formData.country,
         guardianName: isMinor ? formData.guardianName : undefined,
-        guardianPhone: isMinor ? formData.guardianPhone : undefined,
+        guardianPhone: isMinor && formData.guardianPhone ? cleanPhone(formData.guardianPhone) : undefined,
         guardianEmail: isMinor ? formData.guardianEmail : undefined,
         guardianConsent: isMinor ? formData.guardianConsent : undefined,
         educationLevel: formData.educationLevel,
@@ -154,10 +161,7 @@ export function RegisterForm() {
       toast.success('Registration successful! Welcome to GYAN-26.');
       navigate('/dashboard', { replace: true });
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { error?: { message?: string } } } })
-          ?.response?.data?.error?.message || 'Registration failed. Please try again.';
-      toast.error(message);
+      toast.error(apiError(err, 'Registration failed. Please try again.'));
     }
   };
 
@@ -243,38 +247,25 @@ export function RegisterForm() {
               {...register('dateOfBirth')}
             />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Input
-                label="City"
-                placeholder="e.g. Mumbai"
-                leftIcon={<MapPin className="w-4 h-4" />}
-                error={errors.city?.message}
-                {...register('city')}
-              />
-
-              <Input
-                label="State"
-                placeholder="e.g. Maharashtra"
-                error={errors.state?.message}
-                {...register('state')}
-              />
-            </div>
-
-            <Input
-              label="Country"
-              defaultValue="India"
-              error={errors.country?.message}
-              {...register('country')}
+            <LocationFields
+              value={{ country: countryValue, state: stateValue, city: cityValue }}
+              onChange={(next) => {
+                setValue('country', next.country, { shouldValidate: touchedLocation.current });
+                setValue('state', next.state, { shouldValidate: touchedLocation.current });
+                setValue('city', next.city, { shouldValidate: touchedLocation.current });
+                touchedLocation.current = true;
+              }}
+              errors={{ country: errors.country?.message, state: errors.state?.message, city: errors.city?.message }}
             />
 
             {/* Under-18 DPDP Parental Consent Section */}
             {isMinor && (
-              <div className="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-3 mt-4">
-                <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-semibold text-sm">
-                  <ShieldAlert className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+              <div className="p-4 rounded-card bg-accent-soft border border-accent/30 space-y-3 mt-4">
+                <div className="flex items-center gap-2 text-accent-text font-semibold text-sm">
+                  <ShieldAlert className="w-5 h-5 text-accent-text " />
                   <span>DPDP Act Minor Protection & Consent</span>
                 </div>
-                <p className="text-xs text-amber-700/90 dark:text-amber-400/90 leading-relaxed">
+                <p className="text-xs text-accent-text leading-relaxed">
                   Participants under 18 years of age require verifiable parental or guardian consent. Minor phone and email are never shown publicly.
                 </p>
 
@@ -305,18 +296,18 @@ export function RegisterForm() {
                   <input
                     type="checkbox"
                     id="guardianConsent"
-                    className="mt-1 h-4 w-4 rounded border-amber-300 text-brand-blue focus:ring-brand-blue"
+                    className="mt-1 h-4 w-4 rounded border-accent/40 text-primary focus:ring-primary"
                     {...register('guardianConsent')}
                   />
                   <label
                     htmlFor="guardianConsent"
-                    className="text-xs text-amber-900 dark:text-amber-200 cursor-pointer"
+                    className="text-xs text-accent-text cursor-pointer"
                   >
                     I hereby declare that I am the parent/legal guardian and consent to the student participating in GYAN-26 under the Digital Personal Data Protection Act.
                   </label>
                 </div>
                 {errors.guardianConsent && (
-                  <p className="text-xs text-rose-500 font-medium">
+                  <p className="text-xs text-danger-text font-medium">
                     {errors.guardianConsent.message}
                   </p>
                 )}
@@ -330,7 +321,7 @@ export function RegisterForm() {
                 size="lg"
                 onClick={handlePrevStep}
                 leftIcon={<ArrowLeft className="w-4 h-4" />}
-                className="flex-1"
+                className="w-full sm:flex-1"
               >
                 Back
               </Button>
@@ -371,7 +362,8 @@ export function RegisterForm() {
               {...register('institution')}
             />
 
-            <div className="flex items-center gap-3 pt-4">
+            {/* Stacked on phones (primary action first), side by side from sm up, so nothing runs off a 360px screen */}
+            <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:items-center">
               <Button
                 type="button"
                 variant="secondary"
@@ -386,7 +378,7 @@ export function RegisterForm() {
                 type="submit"
                 size="lg"
                 loading={isSubmitting}
-                className="flex-1"
+                className="w-full sm:flex-1"
               >
                 Complete Registration
               </Button>

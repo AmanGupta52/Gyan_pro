@@ -5,11 +5,15 @@ const optionSchema = z.object({
   text: z.string().min(1),
 });
 
-export const createQuestionSchema = z.object({
+const TYPED_TYPES = ['text_answer', 'fill_blank'];
+
+const baseQuestionSchema = z.object({
   text: z.string().min(3, 'Question text must be at least 3 characters'),
-  type: z.enum(['single_choice', 'multiple_correct', 'true_false', 'image_question']),
-  options: z.array(optionSchema).min(2, 'At least 2 options are required'),
-  correctAnswers: z.array(z.string()).min(1, 'At least one correct answer must be provided'),
+  type: z.enum(['single_choice', 'multiple_correct', 'true_false', 'image_question', 'text_answer', 'fill_blank']),
+  // Typed-answer questions have no options; the type-specific rule is enforced in the refinement below
+  options: z.array(optionSchema).default([]),
+  // For typed-answer questions this is the list of accepted answers
+  correctAnswers: z.array(z.string().trim().min(1).max(200)).min(1, 'At least one correct answer must be provided').max(20),
   explanation: z.string().optional(),
   subjectId: z.string().min(1, 'Subject is required'),
   difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
@@ -21,4 +25,17 @@ export const createQuestionSchema = z.object({
   tags: z.array(z.string()).optional(),
 });
 
-export const updateQuestionSchema = createQuestionSchema.partial();
+export const createQuestionSchema = baseQuestionSchema.superRefine((q, ctx) => {
+  if (TYPED_TYPES.includes(q.type)) {
+    if (q.options.length > 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['options'], message: 'Typed-answer questions do not use options' });
+    }
+    if (q.type === 'fill_blank' && !q.text.includes('____')) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['text'], message: 'Write the blank as ____ in the question text' });
+    }
+  } else if (q.options.length < 2) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['options'], message: 'At least 2 options are required' });
+  }
+});
+
+export const updateQuestionSchema = baseQuestionSchema.partial();

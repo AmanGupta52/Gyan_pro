@@ -45,7 +45,7 @@ const textPairs: Array<[string, string]> = [
   ['ink-muted', 'page'], ['ink-muted', 'surface'], ['ink-muted', 'surface-muted'],
   ['primary', 'surface'], ['primary', 'primary-soft'],
   ['primary-on', 'primary'], ['primary-on', 'primary-hover'], ['primary-on', 'primary-pressed'],
-  ['accent-text', 'accent-soft'], ['accent-text', 'surface'],
+  ['accent-text', 'accent-soft'], ['accent-text', 'surface'], ['accent-on', 'accent'],
   ['success', 'success-soft'], ['success', 'surface'],
   ['warning', 'warning-soft'], ['warning', 'surface'],
   ['danger-text', 'danger-soft'], ['danger-text', 'surface'],

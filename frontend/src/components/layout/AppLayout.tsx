@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Outlet, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { TopBar } from './TopBar';
 import { BottomNav } from './BottomNav';
 import { HelpDrawer } from './HelpDrawer';
@@ -38,7 +38,9 @@ export function AppLayout() {
       </main>
       {!isGameScreen && (
         <footer className="hidden md:block px-6 pb-6 text-center text-xs text-ink-muted">
-          © 2026 GYAN-26 · Kaun Banega Gyanwan Vivekvan Gunwan · Junior KG se PhD Tak
+          © 2026 GYAN-26 · Kaun Banega Gyanwan Vivekvan Gunwan · Junior KG se PhD Tak ·{' '}
+          <Link to="/privacy" className="underline underline-offset-2 hover:text-ink">Privacy</Link> ·{' '}
+          <Link to="/terms" className="underline underline-offset-2 hover:text-ink">Terms</Link>
         </footer>
       )}
       {!isGameScreen && <BottomNav />}

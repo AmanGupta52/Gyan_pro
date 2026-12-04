@@ -1,15 +1,20 @@
 import { z } from 'zod';
+import { cleanPhone, isIndianMobile } from '../utils/phone.js';
 
 /**
  * Strong password regex: at least one uppercase, one lowercase, one digit, one special char.
  */
-const strongPasswordRegex =
-  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()_\-+=])[A-Za-z\d@$!%*?&#^()_\-+=]{8,}$/;
+// Any symbol counts as the special character (the sign-up form accepts any non-alphanumeric one)
+const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,128}$/;
 
 /**
  * Indian phone format: optional +91, then 10 digits starting with 6-9.
  */
 const indianPhoneRegex = /^(\+91)?[6-9]\d{9}$/;
+
+/** A phone field that tolerates spaces, dashes and country-code forms, then validates the cleaned number. */
+const phoneField = (message: string) =>
+  z.preprocess((v) => (typeof v === 'string' ? cleanPhone(v) : v), z.string().regex(indianPhoneRegex, message));
 
 /**
  * Helper: calculate age from a date of birth string or Date object.
@@ -34,7 +39,7 @@ export const registerSchema = z
       .min(2, 'Name must be at least 2 characters')
       .max(100, 'Name must be at most 100 characters'),
     email: z.string().trim().email('Invalid email address').toLowerCase(),
-    phone: z.string().regex(indianPhoneRegex, 'Invalid Indian phone number'),
+    phone: phoneField('Enter a valid 10-digit Indian mobile number'),
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters')
@@ -56,10 +61,10 @@ export const registerSchema = z
     state: z.string().optional(),
     country: z.string().default('India'),
     guardianName: z.string().optional(),
-    guardianPhone: z
-      .string()
-      .regex(indianPhoneRegex, 'Invalid guardian phone number')
-      .optional(),
+    guardianPhone: z.preprocess(
+      (v) => (typeof v === 'string' ? (v.trim() === '' ? undefined : cleanPhone(v)) : v),
+      z.string().regex(indianPhoneRegex, 'Enter a valid 10-digit guardian mobile number').optional()
+    ),
     guardianEmail: z.string().email('Invalid guardian email').optional(),
     guardianConsent: z.boolean().optional(),
   })
@@ -111,10 +116,8 @@ export const loginSchema = z.object({
     .string()
     .min(1, 'Email or phone is required')
     .refine(
-      (val) =>
-        z.string().email().safeParse(val).success ||
-        indianPhoneRegex.test(val),
-      'Must be a valid email or Indian phone number'
+      (val) => z.string().email().safeParse(val.trim()).success || isIndianMobile(cleanPhone(val)),
+      'Enter a valid email or Indian mobile number'
     ),
   password: z.string().min(1, 'Password is required'),
 });

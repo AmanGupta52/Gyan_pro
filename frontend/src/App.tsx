@@ -18,7 +18,8 @@ import { GameLobbyPage } from '@/pages/GameLobbyPage';
 import { GameArenaPage } from '@/pages/GameArenaPage';
 import { ResultScorecardPage } from '@/pages/ResultScorecardPage';
 import { LeaderboardPage } from '@/pages/LeaderboardPage';
-import { MatchHistoryPage } from '@/pages/MatchHistoryPage';
+import { MyResultsPage } from '@/pages/MyResultsPage';
+import { ResultsEntry } from '@/components/layout/ResultsEntry';
 import { VerifyCertificatePage } from '@/pages/VerifyCertificatePage';
 import { CertificatesPage } from '@/pages/CertificatesPage';
 import { SupportPage } from '@/pages/SupportPage';
@@ -41,6 +42,8 @@ import { QuizResultsPage } from '@/pages/studio/QuizResultsPage';
 import { StudioClassesPage } from '@/pages/studio/StudioClassesPage';
 import { ClassDetailPage } from '@/pages/studio/ClassDetailPage';
 import { AssignmentProgressPage } from '@/pages/studio/AssignmentProgressPage';
+import { PrivacyPolicyPage } from '@/pages/legal/PrivacyPolicyPage';
+import { TermsPage } from '@/pages/legal/TermsPage';
 import { NativeAppManager } from '@/components/native/NativeAppManager';
 
 const queryClient = new QueryClient({
@@ -65,6 +68,8 @@ export function App() {
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/verify-certificate/:certificateId" element={<VerifyCertificatePage />} />
+            <Route path="/privacy" element={<PrivacyPolicyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
 
             {/* Protected routes wrapped in AppLayout */}
             <Route element={<ProtectedRoute />}>
@@ -85,9 +90,11 @@ export function App() {
 
                 {/* Results, Leaderboard & History (Phase 5) */}
                 <Route path="/leaderboard" element={<LeaderboardPage />} />
-                <Route path="/results" element={<ResultScorecardPage />} />
+                <Route path="/my-results" element={<MyResultsPage />} />
+                <Route path="/results" element={<ResultsEntry />} />
                 <Route path="/results/:id" element={<ResultScorecardPage />} />
-                <Route path="/history" element={<MatchHistoryPage />} />
+                {/* Old URLs keep working */}
+                <Route path="/history" element={<Navigate to="/my-results?tab=competitions" replace />} />
 
                 {/* Verifiable Certificates (Phase 6) */}
                 <Route path="/certificates" element={<CertificatesPage />} />
@@ -121,6 +128,7 @@ export function App() {
                 <Route path="classes/:id" element={<ClassDetailPage />} />
                 <Route path="assignments/:id" element={<AssignmentProgressPage />} />
                 <Route path="questions" element={<AdminQuestionsPage />} />
+                <Route path="competitions" element={<AdminCompetitionsPage />} />
               </Route>
             </Route>
 

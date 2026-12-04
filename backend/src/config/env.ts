@@ -57,6 +57,14 @@ const envSchema = z
   EMAILJS_PRIVATE_KEY: z.string().optional(),
   EMAIL_FROM_NAME: z.string().default('GYAN-26'),
 
+  // Error monitoring: off unless a DSN is set (also needs `npm install @sentry/node`)
+  SENTRY_DSN: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value ? value : undefined))
+    .pipe(z.string().url('SENTRY_DSN must be a valid URL').optional()),
+
   // Feature flags (default off). Data is never deleted when a flag is off.
   FEATURE_DONATIONS: booleanFlag(false),
   FEATURE_TEAMS: booleanFlag(false),

@@ -5,11 +5,39 @@ import { validate } from '../middleware/validate.js';
 import { createTeacherSchema, updateRoleSchema } from '../validators/quiz.validator.js';
 import * as donationController from '../controllers/donation.controller.js';
 import { requireFeature } from '../middleware/featureFlag.js';
+import {
+  assignQuestionsSchema,
+  competitionStatusSchema,
+  createCompetitionSchema,
+  updateCompetitionSchema,
+} from '../validators/competition.validator.js';
 
 const router = Router();
 
-// Strict admin authentication & authorization guard
-router.use(authenticate, authorize('admin', 'superAdmin'));
+router.use(authenticate);
+
+// Competitions: teachers, admins and superAdmins. Teachers manage only the ones they created
+// (the service enforces that); admins and superAdmins manage all of them.
+const competitionManagers = authorize('teacher', 'admin', 'superAdmin');
+router.get('/competitions', competitionManagers, adminController.listManagedCompetitions);
+router.post('/competitions', competitionManagers, validate(createCompetitionSchema), adminController.createCompetition);
+router.patch('/competitions/:id', competitionManagers, validate(updateCompetitionSchema), adminController.updateCompetition);
+router.patch(
+  '/competitions/:id/status',
+  competitionManagers,
+  validate(competitionStatusSchema),
+  adminController.updateCompetitionStatus
+);
+router.post(
+  '/competitions/:id/questions',
+  competitionManagers,
+  validate(assignQuestionsSchema),
+  adminController.assignQuestions
+);
+router.get('/competitions/:id/questions', competitionManagers, adminController.getCompetitionQuestions);
+
+// Everything below is for admins and superAdmins only
+router.use(authorize('admin', 'superAdmin'));
 
 // Dashboard stats
 router.get('/stats', adminController.getStats);
@@ -23,13 +51,6 @@ router.get('/teachers', adminController.listTeachers);
 router.post('/teachers', authorize('superAdmin'), validate(createTeacherSchema), adminController.createTeacher);
 router.post('/teachers/:id/resend-invite', authorize('superAdmin'), adminController.resendTeacherInvite);
 router.patch('/users/:id/status', adminController.toggleUserStatus);
-
-// Competitions management
-router.post('/competitions', adminController.createCompetition);
-router.patch('/competitions/:id', adminController.updateCompetition);
-router.patch('/competitions/:id/status', adminController.updateCompetitionStatus);
-router.post('/competitions/:id/questions', adminController.assignQuestions);
-router.get('/competitions/:id/questions', adminController.getCompetitionQuestions);
 
 // Audit logs
 router.get('/audit-logs', adminController.getAuditLogs);

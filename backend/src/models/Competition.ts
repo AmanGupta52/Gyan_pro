@@ -37,6 +37,8 @@ export interface ICompetition extends Document {
   maxPlayers?: number;
   rulesText?: string;
   status: CompetitionStatus;
+  /** Who created it. Older competitions have none (admin-owned); teachers can only manage their own. */
+  createdBy?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 
@@ -129,6 +131,7 @@ const competitionSchema = new Schema<ICompetition>(
     maxTeams: { type: Number },
     maxPlayers: { type: Number },
     rulesText: { type: String },
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User', index: true },
     status: {
       type: String,
       enum: [

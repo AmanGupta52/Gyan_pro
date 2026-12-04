@@ -45,6 +45,7 @@
     --c-accent: 217 119 6; /* #D97706 */
     --c-accent-soft: 254 243 199; /* #FEF3C7 */
     --c-accent-text: 180 83 9; /* #B45309 */
+    --c-accent-on: 15 23 42; /* text on accent fills */
 
     /* Status */
     --c-success: 4 120 87; /* #047857 */
@@ -60,6 +61,7 @@
 
     /* Hero / CTA panel (solid, white text, 7.9:1) */
     --c-hero: 67 56 202; /* #4338CA */
+    --c-hero-on: 255 255 255; /* text and overlays on the hero panel */
     --c-scrim: 15 23 42; /* modal backdrop */
 
     /* Legacy palette hooks (kept so unmigrated pages still render) */
@@ -110,6 +112,7 @@
     --c-accent: 251 191 36; /* #FBBF24 */
     --c-accent-soft: 51 39 10; /* #33270A */
     --c-accent-text: 251 191 36;
+    --c-accent-on: 11 16 32;
 
     --c-success: 52 211 153; /* #34D399 */
     --c-success-soft: 13 47 38; /* #0D2F26 */
@@ -123,6 +126,7 @@
     --c-info-soft: 12 45 66; /* #0C2D42 */
 
     --c-hero: 49 46 129; /* #312E81 */
+    --c-hero-on: 255 255 255;
     --c-scrim: 0 0 0;
 
     --color-brand-blue: 129 140 248;
