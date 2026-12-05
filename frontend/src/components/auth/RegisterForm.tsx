@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
@@ -11,6 +11,7 @@ import {
   Calendar,
   School,
   ShieldAlert,
+  KeyRound,
   ArrowRight,
   ArrowLeft,
 } from 'lucide-react';
@@ -18,9 +19,11 @@ import {
   registerStep1Schema,
   registerStep2Schema,
   registerStep3Schema,
+  registerStep4Schema,
   type RegisterFormValues,
 } from '@/lib/validators';
 import { useAuth } from '@/hooks/useAuth';
+import api from '@/config/api';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
@@ -34,7 +37,10 @@ const STEPS: StepItem[] = [
   { id: 1, title: 'Account' },
   { id: 2, title: 'Personal' },
   { id: 3, title: 'Education' },
+  { id: 4, title: 'Verify' },
 ];
+
+const RESEND_SECONDS = 60;
 
 const EDUCATION_LEVELS = [
   'Junior KG',
@@ -75,7 +81,9 @@ export function RegisterForm() {
         ? registerStep1Schema
         : currentStep === 2
         ? registerStep2Schema
-        : registerStep3Schema
+        : currentStep === 3
+        ? registerStep3Schema
+        : registerStep4Schema
     ),
     mode: 'onTouched',
     defaultValues: {
@@ -94,8 +102,19 @@ export function RegisterForm() {
       guardianConsent: false,
       educationLevel: '',
       institution: '',
+      otp: '',
     },
   });
+
+  // Seconds until the user may ask for another code
+  const [resendIn, setResendIn] = useState(0);
+  const [isResending, setIsResending] = useState(false);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
 
   const touchedLocation = useRef(false);
   const countryValue = watch('country');
@@ -131,7 +150,7 @@ export function RegisterForm() {
     }
 
     if (isValid) {
-      setCurrentStep((prev) => Math.min(prev + 1, 3));
+      setCurrentStep((prev) => Math.min(prev + 1, 4));
     }
   };
 
@@ -139,10 +158,49 @@ export function RegisterForm() {
     setCurrentStep((prev) => Math.max(prev - 1, 1));
   };
 
+  /** Ask the server to email a 6-digit code. Throws on failure so callers can decide what to do. */
+  const requestOtp = async () => {
+    const v = getValues();
+    const { data } = await api.post<{ data?: { cooldownSeconds?: number } }>('/auth/register/send-otp', {
+      email: v.email,
+      phone: cleanPhone(v.phone),
+    });
+    setResendIn(data?.data?.cooldownSeconds ?? RESEND_SECONDS);
+  };
+
+  const handleResend = async () => {
+    if (resendIn > 0 || isResending) return;
+    setIsResending(true);
+    try {
+      await requestOtp();
+      setValue('otp', '');
+      toast.success('A new code is on its way to your email.');
+    } catch (err: unknown) {
+      toast.error(apiError(err, 'Could not send the code. Please try again.'));
+    } finally {
+      setIsResending(false);
+    }
+  };
+
   const onFinalSubmit = async () => {
     // The resolver swaps schema on every step, and zod strips keys a schema doesn't list, so the
-    // value handleSubmit passes in only holds the step-3 fields. Read every step's values instead.
+    // value handleSubmit passes in only holds the current step's fields. Read every step's values instead.
     const formData = getValues() as RegisterFormValues;
+
+    // Step 3 → email a code and move to the verify step
+    if (currentStep === 3) {
+      try {
+        await requestOtp();
+        setValue('otp', '');
+        setCurrentStep(4);
+        toast.success('We emailed you a 6-digit verification code.');
+      } catch (err: unknown) {
+        toast.error(apiError(err, 'Could not send the verification code. Please try again.'));
+      }
+      return;
+    }
+
+    // Step 4 → create the account with the code
     try {
       await registerUser({
         name: formData.name,
@@ -160,6 +218,7 @@ export function RegisterForm() {
         guardianConsent: isMinor ? formData.guardianConsent : undefined,
         educationLevel: formData.educationLevel,
         institution: formData.institution,
+        otp: formData.otp.trim(),
       });
 
       toast.success('Registration successful! Welcome to GYAN-26.');
@@ -384,7 +443,58 @@ export function RegisterForm() {
                 loading={isSubmitting}
                 className="w-full sm:flex-1"
               >
-                Complete Registration
+                Send Verification Code
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* ── STEP 4: VERIFY EMAIL ─────────────────────────────── */}
+        {currentStep === 4 && (
+          <div className="space-y-4 animate-in fade-in-50 duration-200">
+            <p className="text-sm text-ink-muted">
+              We sent a 6-digit code to <span className="font-semibold text-ink">{getValues('email')}</span>. Enter it below to
+              verify your email and create your account. The code is valid for 10 minutes.
+            </p>
+
+            <Input
+              label="Verification Code"
+              placeholder="123456"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              leftIcon={<KeyRound className="w-4 h-4" />}
+              error={errors.otp?.message}
+              {...register('otp', {
+                onChange: (e) => setValue('otp', e.target.value.replace(/\D/g, '').slice(0, 6)),
+              })}
+            />
+
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-ink-muted">Didn't get it? Check your spam folder.</span>
+              <button
+                type="button"
+                onClick={handleResend}
+                disabled={resendIn > 0 || isResending}
+                className="font-semibold text-primary disabled:text-ink-muted disabled:cursor-not-allowed"
+              >
+                {isResending ? 'Sending…' : resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend code'}
+              </button>
+            </div>
+
+            <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:items-center">
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                onClick={handlePrevStep}
+                leftIcon={<ArrowLeft className="w-4 h-4" />}
+                className="flex-1"
+              >
+                Back
+              </Button>
+              <Button type="submit" size="lg" loading={isSubmitting} className="w-full sm:flex-1">
+                Verify &amp; Create Account
               </Button>
             </div>
           </div>

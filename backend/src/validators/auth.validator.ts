@@ -67,6 +67,8 @@ export const registerSchema = z
     ),
     guardianEmail: z.string().email('Invalid guardian email').optional(),
     guardianConsent: z.boolean().optional(),
+    // 6-digit email code from POST /auth/register/send-otp (enforced in authService.register)
+    otp: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code').optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match',
@@ -109,6 +111,14 @@ export const registerSchema = z
   });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+// ─── Send registration OTP ────────────────────────────────────
+export const sendOtpSchema = z.object({
+  email: z.string().trim().email('Invalid email address').toLowerCase(),
+  phone: phoneField('Enter a valid 10-digit Indian mobile number'),
+});
+
+export type SendOtpInput = z.infer<typeof sendOtpSchema>;
 
 // ─── Login ────────────────────────────────────────────────────
 export const loginSchema = z.object({

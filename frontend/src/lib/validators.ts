@@ -130,9 +130,18 @@ export type RegisterStep3Values = z.infer<typeof registerStep3Schema>;
 
 // ── Combined registration (for final submit) ──
 
+// ── Registration Step 4: Email verification code ──
+
+export const registerStep4Schema = z.object({
+  otp: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from your email'),
+});
+
+export type RegisterStep4Values = z.infer<typeof registerStep4Schema>;
+
 export const registerSchema = registerStep1Schema
   .and(registerStep2Schema)
-  .and(registerStep3Schema);
+  .and(registerStep3Schema)
+  .and(registerStep4Schema);
 
 export type RegisterFormValues = z.infer<typeof registerSchema>;
 

@@ -87,6 +87,8 @@ export interface RegisterData {
   guardianPhone?: string;
   guardianEmail?: string;
   guardianConsent?: boolean;
+  /** 6-digit code emailed by POST /auth/register/send-otp */
+  otp: string;
 }
 
 // ── API Envelope ──────────────────────────────

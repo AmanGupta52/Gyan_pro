@@ -3,7 +3,8 @@ import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt.js';
-import { sendVerificationEmail, sendPasswordResetEmail } from './email.service.js';
+import { sendPasswordResetEmail } from './email.service.js';
+import { verifyRegistrationOtp } from './otp.service.js';
 import { logger } from '../utils/logger.js';
 import { cleanPhone, phoneVariants } from '../utils/phone.js';
 import { afterFailure, isLocked, minutesLeft } from '../utils/lockout.js';
@@ -34,9 +35,9 @@ function generateTokens(user: IUser): TokenPair {
  * Register a new user account.
  *
  * - Checks for duplicate email/phone
+ * - Verifies the emailed 6-digit code (proves the email is theirs)
  * - Hashes password with argon2
  * - Enforces guardian fields for minors
- * - Sends verification email
  * - Returns token pair and public user
  */
 export async function register(
@@ -56,6 +57,9 @@ export async function register(
     }
   }
 
+  // Prove they own the email: the code from POST /auth/register/send-otp (single use)
+  await verifyRegistrationOtp(data.email, data.otp);
+
   // Hash password
   const hashedPassword = await hashPassword(data.password);
 
@@ -65,8 +69,6 @@ export async function register(
   const isMinor = age < 18;
 
   // Build user document
-  const emailVerificationToken = crypto.randomBytes(32).toString('hex');
-
   const userData: Partial<IUser> = {
     name: data.name,
     email: data.email,
@@ -78,11 +80,8 @@ export async function register(
     city: data.city,
     state: data.state,
     country: data.country,
-    emailVerificationToken: crypto
-      .createHash('sha256')
-      .update(emailVerificationToken)
-      .digest('hex'),
-    emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+    // The emailed code already proved ownership of this address
+    isEmailVerified: true,
   };
 
   // Guardian fields for minors
@@ -106,11 +105,6 @@ export async function register(
   // Save refresh token to user
   user.refreshToken = tokens.refreshToken;
   await user.save();
-
-  // Send verification email (non-blocking — don't fail registration if email fails)
-  sendVerificationEmail(user, emailVerificationToken).catch((err) => {
-    logger.error({ err, userId: user._id }, 'Failed to send verification email');
-  });
 
   logger.info({ userId: user._id, email: user.email }, 'User registered');
 
