@@ -278,6 +278,17 @@ export async function updateCompetitionStatus(
     );
   }
 
+  // Reopening is only useful (and only works) while the deadline is still in the future
+  if (comp.status === 'Registration Closed' && newStatus === 'Registration Open') {
+    const now = new Date();
+    if (comp.registrationDeadline <= now) {
+      throw AppError.badRequest('The registration deadline has passed. Edit the competition to set a later deadline, then reopen registration.');
+    }
+    if (comp.startAt <= now) {
+      throw AppError.badRequest('This competition has already reached its start time, so registration cannot be reopened.');
+    }
+  }
+
   const previousStatus = comp.status;
   comp.status = newStatus;
   await comp.save();

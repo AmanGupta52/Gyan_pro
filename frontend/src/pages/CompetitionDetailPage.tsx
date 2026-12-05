@@ -170,7 +170,8 @@ export function CompetitionDetailPage() {
     }
   };
 
-  const isRegistrationOpen = competition.status === 'Registration Open';
+  const deadlinePassed = new Date(competition.registrationDeadline).getTime() < Date.now();
+  const isRegistrationOpen = competition.status === 'Registration Open' && !deadlinePassed;
   const isLive = competition.status === 'Live';
   const totalMinutes = Math.round(
     (competition.numberOfQuestions * competition.timePerQuestionSeconds) / 60
@@ -230,7 +231,7 @@ export function CompetitionDetailPage() {
               </Button>
             ) : (
               <Button size="lg" disabled>
-                Registration Closed
+                {competition.status === 'Registration Open' && deadlinePassed ? 'Deadline passed' : 'Registration Closed'}
               </Button>
             )}
           </div>

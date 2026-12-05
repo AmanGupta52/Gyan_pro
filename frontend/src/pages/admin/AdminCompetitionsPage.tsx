@@ -136,6 +136,11 @@ export function AdminCompetitionsPage() {
         </Button>
       )}
       {comp.status === 'Registration Closed' && (
+        <Button size="sm" variant="secondary" onClick={() => handleStatusTransition(comp._id, 'Registration Open')}>
+          Reopen registration
+        </Button>
+      )}
+      {comp.status === 'Registration Closed' && (
         <Button size="sm" onClick={() => handleStatusTransition(comp._id, 'Live')} leftIcon={<Play className="h-3.5 w-3.5" aria-hidden />}>
           Start live
         </Button>
