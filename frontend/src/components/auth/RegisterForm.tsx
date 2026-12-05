@@ -65,6 +65,7 @@ export function RegisterForm() {
     register,
     handleSubmit,
     watch,
+    getValues,
     setValue,
     trigger,
     formState: { errors, isSubmitting },
@@ -138,7 +139,10 @@ export function RegisterForm() {
     setCurrentStep((prev) => Math.max(prev - 1, 1));
   };
 
-  const onFinalSubmit = async (formData: RegisterFormValues) => {
+  const onFinalSubmit = async () => {
+    // The resolver swaps schema on every step, and zod strips keys a schema doesn't list, so the
+    // value handleSubmit passes in only holds the step-3 fields. Read every step's values instead.
+    const formData = getValues() as RegisterFormValues;
     try {
       await registerUser({
         name: formData.name,
