@@ -12,7 +12,7 @@ export const EDUCATION_LEVELS = [
 /** Pulls the human-readable message out of our API error shape. */
 interface ApiErrorBody {
   message?: string;
-  details?: Array<{ path?: string; message?: string }>;
+  details?: Array<{ path?: string; field?: string; message?: string }>;
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -43,7 +43,7 @@ export function apiError(err: unknown, fallback = 'Something went wrong. Please 
     return details
       .slice(0, 3)
       .map((d) => {
-        const label = labelFor(d.path);
+        const label = labelFor(d.field ?? d.path);
         return label ? `${label}: ${d.message}` : (d.message as string);
       })
       .join(' · ');
