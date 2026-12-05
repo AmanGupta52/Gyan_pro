@@ -36,10 +36,10 @@ const competitionFields = {
 
 const datesInOrder = (d: { startAt?: Date; endAt?: Date; registrationDeadline?: Date }, ctx: z.RefinementCtx) => {
   if (d.startAt && d.endAt && d.endAt <= d.startAt) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['endAt'], message: 'End must be after the start' });
+    ctx.addIssue({ code: 'custom', path: ['endAt'], message: 'End must be after the start' });
   }
   if (d.registrationDeadline && d.startAt && d.registrationDeadline > d.startAt) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['registrationDeadline'], message: 'Registration must close before the competition starts' });
+    ctx.addIssue({ code: 'custom', path: ['registrationDeadline'], message: 'Registration must close before the competition starts' });
   }
 };
 

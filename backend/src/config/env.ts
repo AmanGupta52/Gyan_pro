@@ -12,7 +12,7 @@ const booleanFlag = (defaultValue: boolean) =>
       if (['true', '1', 'yes', 'on'].includes(value)) return true;
       if (['false', '0', 'no', 'off'].includes(value)) return false;
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'must be true or false',
       });
       return z.NEVER;
@@ -83,7 +83,7 @@ const envSchema = z
     ] as const) {
       if (!cfg[key]) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: [key],
           message: `${key} is required in production (EmailJS)`,
         });

@@ -81,28 +81,28 @@ export const registerSchema = z
     if (isMinor) {
       if (!data.guardianName || data.guardianName.trim().length === 0) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Guardian name is required for users under 18',
           path: ['guardianName'],
         });
       }
       if (!data.guardianPhone) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Guardian phone is required for users under 18',
           path: ['guardianPhone'],
         });
       }
       if (!data.guardianEmail) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Guardian email is required for users under 18',
           path: ['guardianEmail'],
         });
       }
       if (data.guardianConsent !== true) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Guardian consent is required for users under 18',
           path: ['guardianConsent'],
         });
